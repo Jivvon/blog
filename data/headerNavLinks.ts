@@ -7,6 +7,9 @@ const headerNavLinks: { href: string; title: string }[] = isPrivate
       { href: '/lab', title: '개발 공간' },
       { href: '/about', title: '소개' },
     ]
-  : []
+  : [
+      { href: '/blog', title: 'Blog' },
+      { href: '/about', title: 'About' },
+    ]
 
 export default headerNavLinks

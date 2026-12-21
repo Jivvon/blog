@@ -63,13 +63,17 @@ test('public routes deny archive, API, feeds and unknown files; private requires
     '/library/assets/1/image.png',
     '/lab',
     '/api/newsletter',
-    '/feed.xml',
     '/search.json',
     '/secret.json',
   ])
     assert.equal(
       routeAccess('public', route, 'blog.jwjeong127.com', 'https://blog.jwjeong127.com'),
       'deny'
+    )
+  for (const route of ['/blog', '/blog/istio-ambient-mode', '/static/posts/a.png', '/feed.xml'])
+    assert.equal(
+      routeAccess('public', route, 'blog.jwjeong127.com', 'https://blog.jwjeong127.com'),
+      'allow'
     )
   assert.equal(
     routeAccess('public', '/resume', 'blog.jwjeong127.com', 'https://blog.jwjeong127.com'),

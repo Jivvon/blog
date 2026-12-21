@@ -38,7 +38,6 @@ const generateRss = (config, posts, page = 'feed.xml') => `
 `
 
 async function generateRSS(config, allBlogs, page = 'feed.xml') {
-  if (process.env.BLOG_PROFILE !== 'private') return
   const publishPosts = allBlogs.filter((post) => post.draft !== true)
   // RSS for blog post
   if (publishPosts.length > 0) {
@@ -46,7 +45,8 @@ async function generateRSS(config, allBlogs, page = 'feed.xml') {
     writeFileSync(`./${outputFolder}/${page}`, rss)
   }
 
-  if (publishPosts.length > 0) {
+  // Tag pages, and therefore tag feeds, exist only in the private build.
+  if (process.env.BLOG_PROFILE === 'private' && publishPosts.length > 0) {
     for (const tag of Object.keys(tagData)) {
       const filteredPosts = allBlogs.filter((post) => post.tags.map((t) => slug(t)).includes(tag))
       const rss = generateRss(config, filteredPosts, `tags/${tag}/${page}`)

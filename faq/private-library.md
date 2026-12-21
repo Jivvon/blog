@@ -1,10 +1,11 @@
 # Public blog and private library
 
 The same repository produces two independent builds. `BLOG_PROFILE=public` is
-the default. Public builds contain author content only; Contentlayer blog/resume
-data, archive storage, library routes and development tools are unavailable to
-public visitors. `/`, `/blog`, `/tags`, `/resume` and `/projects` redirect to
-`/about`. Unknown routes, feeds, search data and API routes return 404.
+the default. Public builds contain author content and the posts in `data/blog`
+marked `draft: false`; drafts, resume data, archive storage, library routes and
+development tools are unavailable to public visitors. `/`, `/tags`, `/resume` and
+`/projects` redirect to `/about`. Unknown routes, search data and API routes
+return 404.
 
 `BLOG_PROFILE=private` opens the blog, `/library`, and `/lab` with draft previews.
 It accepts only the configured `SITE_URL` HTTP Host. This Host check is an extra
@@ -34,10 +35,10 @@ changing it requires a rebuild.
 
 Cloudflare Pages/static hosting can keep using `EXPORT=1 UNOPTIMIZED=1 npm run
 build`, or the equivalent `npm run build:pages`, and publish `out/`. This builds
-from an isolated source tree containing only the about page, its assets, robots
-and sitemap. Blog/resume documents, private routes, API routes, feeds, search
-exports and other public-file directories are absent from the artifact. Pages
-redirects preserve the about-only public flow, and an explicit 404 prevents an
+from an isolated source tree containing only the about page, published posts,
+their assets, the RSS feed, robots and sitemap. Drafts, resume documents, private
+routes, API routes, search exports and other public-file directories are absent
+from the artifact. Pages redirects send `/` to `/about`, and an explicit 404 prevents an
 SPA fallback for unknown/private routes. The private profile refuses static
 export before producing an artifact. Direct `next build` is not a supported
 entry point; use the repository's build scripts so profile caches are cleared.

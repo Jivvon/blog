@@ -100,17 +100,23 @@ try {
       '/lab',
       '/api/newsletter',
       '/search.json',
-      '/feed.xml',
+      '/blog/golang-options-pattern',
       assetRoute,
     ]) {
       const response = await request(route)
       assert.equal(response.status, 404, route)
       assert.doesNotMatch(await response.text(), /PRIVATE_ARCHIVE_SENTINEL/)
     }
-    for (const route of ['/', '/blog', '/tags', '/resume', '/projects'])
+    for (const route of ['/', '/tags', '/resume', '/projects'])
       assert.equal((await request(route)).status, 307, route)
     const generated = await import('../.contentlayer/generated/index.mjs')
-    assert.equal(generated.allBlogs.length, 0)
+    assert.ok(generated.allBlogs.length > 0)
+    for (const post of generated.allBlogs) {
+      assert.equal(post.draft, false, post.slug)
+      assert.equal((await request(`/blog/${post.slug}`)).status, 200, post.slug)
+    }
+    assert.equal((await request('/blog')).status, 200)
+    assert.equal((await request('/feed.xml')).status, 200)
     assert.equal(generated.allResumes.length, 0)
     assert.doesNotMatch(await about.text(), /PRIVATE_ARCHIVE_SENTINEL/)
   } else {
