@@ -1,6 +1,8 @@
 import { defineDocumentType, ComputedFields, makeSource } from 'contentlayer2/source-files'
 import readingTime from 'reading-time'
 import path from 'path'
+import { readdirSync, readFileSync } from 'fs'
+import matter from 'gray-matter'
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic'
 // Remark packages
 import remarkGfm from 'remark-gfm'
@@ -24,6 +26,16 @@ import siteMetadata from './data/siteMetadata'
 import { isPrivate } from './lib/profile'
 
 const root = process.cwd()
+
+// Public builds must not contain drafts at all, so only an explicit `draft: false` is included.
+const unpublishedPosts = isPrivate
+  ? []
+  : readdirSync(path.join(root, 'data/blog'))
+      .filter((file) => file.endsWith('.mdx'))
+      .filter(
+        (file) => matter(readFileSync(path.join(root, 'data/blog', file))).data.draft !== false
+      )
+      .map((file) => `blog/${file}`)
 
 // heroicon mini link
 const icon = fromHtmlIsomorphic(
@@ -131,7 +143,8 @@ export const Resume = defineDocumentType(() => ({
 
 export default makeSource({
   contentDirPath: 'data',
-  contentDirInclude: isPrivate ? ['authors', 'blog', 'resume'] : ['authors'],
+  contentDirInclude: isPrivate ? ['authors', 'blog', 'resume'] : ['authors', 'blog'],
+  contentDirExclude: unpublishedPosts,
   documentTypes: [Blog, Authors, Resume],
   mdx: {
     cwd: process.cwd(),

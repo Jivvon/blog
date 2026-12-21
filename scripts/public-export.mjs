@@ -30,6 +30,7 @@ export async function publicExport() {
       'css',
       'lib/profile.js',
       'app/about',
+      'app/blog',
       'app/layout.tsx',
       'app/not-found.tsx',
       'app/theme-providers.tsx',
@@ -37,6 +38,7 @@ export async function publicExport() {
       'app/robots.ts',
       'app/sitemap.ts',
       'data/authors',
+      'data/blog',
       'data/headerNavLinks.ts',
       'data/siteMetadata.js',
       'data/logo.svg',
@@ -45,6 +47,7 @@ export async function publicExport() {
       'scripts/rss.mjs',
       'public/static/images',
       'public/static/favicons',
+      'public/static/posts',
     ])
       await copy(relative)
     await fs.writeFile(path.join(temporary, 'app/tag-data.json'), '{}\n')
@@ -65,10 +68,17 @@ export async function publicExport() {
       }
     )
     if (build.status !== 0) throw new Error(`Public static build failed (${build.status})`)
+    const postbuild = spawnSync(process.execPath, ['scripts/postbuild.mjs'], {
+      cwd: temporary,
+      env,
+      stdio: 'inherit',
+    })
+    if (postbuild.status !== 0)
+      throw new Error(`Public feed generation failed (${postbuild.status})`)
     const output = path.join(temporary, 'out')
     await fs.writeFile(
       path.join(output, '_redirects'),
-      '/ /about 302\n/blog /about 302\n/blog/* /about 302\n/tags /about 302\n/tags/* /about 302\n/resume /about 302\n/resume/* /about 302\n/projects /about 302\n/projects/* /about 302\n'
+      '/ /about 302\n/tags /about 302\n/tags/* /about 302\n/resume /about 302\n/resume/* /about 302\n/projects /about 302\n/projects/* /about 302\n'
     )
     await fs.writeFile(
       path.join(output, '_headers'),

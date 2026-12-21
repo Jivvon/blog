@@ -8,7 +8,7 @@ import { isPrivate } from '../lib/profile'
 export default function Comments({ slug }: { slug: string }) {
   const [loadComments, setLoadComments] = useState(false)
 
-  if (isPrivate || !siteMetadata.comments?.provider) {
+  if (isPrivate || !siteMetadata.comments?.provider || !process.env.NEXT_PUBLIC_GISCUS_REPO) {
     return null
   }
   return (

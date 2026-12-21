@@ -36,6 +36,7 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: './',
+    types: isPrivate ? undefined : { 'application/rss+xml': `${siteMetadata.siteUrl}/feed.xml` },
   },
   robots: {
     index: !isPrivate,
