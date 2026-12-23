@@ -147,4 +147,10 @@ connection 수명을 제한해서 backend를 주기적으로 교체하는 방법
 결국 한 서비스가 같은 `UPDATE`를 매번 다른 모양으로 보내서 `pg_stat_statements`가 exclusive lock을 자주 잡게 되었고, 그 시간이 swap 때문에 길어지면 다른 서비스의 SQL까지 멈추면서 connection pool이 커지고, 그 뒤에 밀린 새 connection이 timeout에 걸린 것으로 보고 있습니다.
 다만 swap-in이 거의 없는데도 0.4초 넘게 멈춘 경우가 있었고, `postmaster`의 처리 속도가 그만큼 느려진 이유도 일부만 확인했습니다.
 
-배포 직후 이틀은 원래 잘 발생하지 않던 문제이고 배포한 지도 며칠 안 되어서 조금 더 지켜봐야겠지만, 지금까지는 해당 문제가 재발하지 않는 것으로 보입니다.
+SQL이 멈추면 여러 Pod의 connection pool이 한꺼번에 커지기 때문에, 1분 사이 connection을 5개 이상 늘린 Pod의 비율로 배포 전후를 비교해 봤습니다. 직접 확인한 멈춤 45번 중 43번에서 이 비율이 0.68을 넘었습니다. 배포 전 약 9일 동안은 이 선을 57번 넘었는데, 배포한 뒤로는 한 번도 넘지 않았습니다.
+
+![1분 사이 connection pool을 5개 이상 키운 Pod의 비율. 수정 배포 전에는 기준인 0.68을 자주 넘었고, 배포 뒤에는 가장 높을 때도 0.35였습니다.](/static/posts/postgres-new-connection-timeout/result.png)
+
+_수정 배포 전후의 비교_ <a href="/static/posts/postgres-new-connection-timeout/result.png" target="_blank" rel="noreferrer">크게 보기</a>
+
+새 connection timeout도 같은 기간에 4번 발생했다가 배포 후에는 없었습니다. 배포 직후 이틀은 원래 잘 발생하지 않던 문제이고 배포한 지도 며칠 안 되어서 조금 더 지켜봐야겠지만, 지금까지는 재발하지 않은 것으로 보입니다.
