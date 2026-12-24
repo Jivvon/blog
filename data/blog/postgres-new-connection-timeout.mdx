@@ -75,7 +75,11 @@ if (!entry)
 }
 ```
 
-새로운 모양의 쿼리를 계속 보내면서 실험해 보니, 이 lock을 기다리는 session이 500개가 넘을 때에도 Performance Insights에는 대부분 CPU로 표시되고 lock 대기는 0으로 나왔습니다. Performance Insights만 보고 제외한 것이 잘못이었습니다.
+새로운 모양의 쿼리를 계속 보내면서 실험해 보니, 이 lock을 기다리는 session이 500개가 넘을 때에도 Performance Insights에는 대부분 CPU로 표시되고 lock 대기는 0으로 나왔습니다. Performance Insights는 1초마다 active session을 표본으로 남기는데, 바로 앞 1초는 0도 아니고 값 자체가 비어 있었습니다.
+
+표본을 조회하는 쿼리도 같은 lock에 막혀 있었던 것 같습니다. 상수가 들어간 쿼리는 실행하기 전에도 이 lock을 shared로 잡습니다(`pgss_post_parse_analyze()`). 여기에서 막혔다면 lock이 잡혀 있는 동안의 표본은 비고, 풀린 뒤의 상태만 남게 됩니다. `wait_event`는 LWLock을 기다리는 동안에만 표시되고 깨어나면 지워지는데, Performance Insights는 `wait_event`가 없는 active session을 CPU로 분류합니다. 그래서 깨어난 session들이 CPU로 보인 것으로 추정합니다. 표본을 조회하는 쿼리는 공개되어 있지 않아서 직접 확인하지는 못했습니다.
+
+Performance Insights만 보고 제외한 것이 잘못이었습니다.
 
 `gc_qtexts()`는 보통 수십 ms 안에 끝나지만, 이때 사용하는 buffer가 swap에 나가 있으면 훨씬 오래 걸렸습니다. 과정은 다음과 같습니다.
 
@@ -91,6 +95,8 @@ _같은 backend가 가진 buffer의 변화_ <a href="/static/posts/postgres-new-
 lock을 잡은 시간이 466ms에서 604ms 정도로 운영에서 SQL이 멈춘 시간과 비슷했습니다. 파일 내용을 buffer에 덮어쓰는 동작이라 swap에서 읽은 만큼 사용량이 줄어드는 것도 운영과 같았습니다.
 
 - ref: https://github.com/postgres/postgres/blob/REL_17_9/contrib/pg_stat_statements/pg_stat_statements.c
+- ref: https://github.com/postgres/postgres/blob/REL_17_9/src/backend/storage/lmgr/lwlock.c
+- ref: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/wait-event.cpu.html
 - ref: https://man7.org/linux/man-pages/man3/mallopt.3.html
 
 ## 5. swap을 읽은 backend는 다른 서비스의 것이었습니다
