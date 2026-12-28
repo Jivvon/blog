@@ -1,6 +1,7 @@
 ---
 title: 'page cache가 3GB 남았는데 커널은 왜 kubelet을 swap으로 보냈나'
 date: '2026-12-21'
+lastmod: '2026-12-28'
 tags: ['kubernetes', 'linux', 'bottlerocket', 'datadog', 'troubleshooting']
 draft: false
 summary: '디스크 IO 없이 major page fault가 초당 10만 건 가까이 발생하던 4GiB 노드에서 zram swap, 커널의 메모리 회수, journal을 차례로 확인하며 원인을 좁혀 간 과정을 기록합니다'
@@ -175,7 +176,22 @@ Bottlerocket에서 호스트 명령을 실행하려면 admin container를 띄워
 
 `vm.swappiness`를 낮추는 방법도 있지만, 로그가 쌓이지 않으면 swap 설정까지 바꿀 이유는 없어서 그대로 두었습니다. 참고로 Bottlerocket도 Kubernetes 1.37 variant부터는 기본값을 150으로 낮췄습니다.
 
-같은 내용을 Datadog Operator에도 제보했습니다. 담당자가 거부 기록을 재현해 주었고, Bottlerocket 1.58.0 이상에서는 `hostPID: true`를 넣으라는 안내가 공식 문서에 추가되었습니다. Service Discovery를 꺼도 순회가 남는 문제는 Operator 1.33.0에서 고쳐질 예정인데, 2026년 12월 21일 기준으로 아직 release candidate라서 그 전까지는 환경 변수를 직접 넣어야 합니다.
+같은 내용을 Datadog Operator에도 제보했습니다. 담당자가 거부 기록을 재현해 주었고, Bottlerocket 1.58.0 이상에서는 `hostPID: true`를 넣으라는 안내가 공식 문서에 추가되었습니다. ~~Service Discovery를 꺼도 순회가 남는 문제는 Operator 1.33.0에서 고쳐질 예정인데, 2026년 12월 21일 기준으로 아직 release candidate라서 그 전까지는 환경 변수를 직접 넣어야 합니다.~~
+
+**2026-12-28 업데이트:** Operator 1.33.0이 정식으로 나왔습니다. 12월 23일에 이 버전으로 올린 뒤, 직접 넣었던 `DD_DISCOVERY_ENABLED`를 제거했습니다. 이제 `features.serviceDiscovery.enabled: false`로 두면 Operator가 agent에도 이 값을 넣어 줍니다. 제거한 뒤에 잰 거부 기록도 직접 넣었을 때와 같은 수준이었습니다. `hostPID: true`는 계속 직접 넣고 있습니다.
+
+```diff
+ spec:
+   features:
+     serviceDiscovery:
+       enabled: false
+   override:
+     nodeAgent:
+       hostPID: true
+-      env:
+-        - name: DD_DISCOVERY_ENABLED
+-          value: 'false'
+```
 
 - ref: https://github.com/DataDog/datadog-operator/issues/3932
 - ref: https://docs.datadoghq.com/containers/kubernetes/distributions/#EKS
